@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="お薬手帳">
+<meta name="mobile-web-app-capable" content="yes">
+<title>お薬手帳</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Kaku Gothic ProN','Hiragino Sans',Meiryo,sans-serif;background:#f5f5f0;min-height:100vh;color:#1a1a1a}
+.app{max-width:430px;margin:0 auto;padding:0 0 40px}
+
+/* Header */
+.header{background:#fff;padding:16px 16px 12px;border-bottom:1px solid #e8e8e0;position:sticky;top:0;z-index:10}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.app-title{font-size:17px;font-weight:600;color:#1a1a1a;display:flex;align-items:center;gap:6px}
+.month-nav{display:flex;align-items:center;gap:12px}
+.nav-btn{background:none;border:1px solid #d0d0c8;border-radius:8px;padding:5px 12px;cursor:pointer;font-size:13px;color:#555;font-family:inherit}
+.nav-btn:active{background:#f0f0e8}
+.month-label{font-size:15px;font-weight:600;color:#333;min-width:80px;text-align:center}
+
+/* Alert */
+.alert-area{padding:10px 12px 0}
+.alert-banner{border-radius:10px;padding:10px 12px;display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.5}
+.alert-danger{background:#fff0f0;border:1px solid #ffb3b3}
+.alert-success{background:#f0fff4;border:1px solid #86efac}
+.alert-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+.alert-text-danger{color:#7f1d1d}
+.alert-text-success{color:#14532d}
+.alert-banner.hidden{display:none}
+
+/* Stats */
+.stats-row{display:flex;gap:8px;padding:10px 12px 0}
+.stat-box{flex:1;text-align:center;background:#fff;border-radius:10px;padding:8px 4px;border:1px solid #e8e8e0}
+.stat-num{font-size:22px;font-weight:700;display:block}
+.stat-label{font-size:11px;color:#888;display:block;margin-top:1px}
+.taken-num{color:#16a34a}
+.missed-num{color:#dc2626}
+.pending-num{color:#9ca3af}
+
+/* Calendar */
+.calendar-wrap{padding:10px 12px 0}
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px}
+.weekday{text-align:center;font-size:11px;color:#aaa;padding:4px 0;font-weight:500}
+.weekday.sun{color:#ef4444}
+.weekday.sat{color:#3b82f6}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.day-cell{background:#fff;border-radius:10px;padding:5px 3px;cursor:pointer;border:1px solid #e8e8e0;min-height:58px;transition:background 0.1s;position:relative}
+.day-cell:active{background:#f0f0e8}
+.day-cell.empty{background:transparent;border:none;cursor:default}
+.day-cell.today{border:2px solid #3b82f6}
+.day-cell.selected{border:2px solid #8b5cf6;background:#faf5ff}
+.day-num{font-size:12px;text-align:center;margin-bottom:4px;color:#555;font-weight:400}
+.day-cell.today .day-num{color:#3b82f6;font-weight:700}
+.day-cell.selected .day-num{color:#8b5cf6;font-weight:700}
+.col-sun .day-num{color:#ef4444}
+.col-sat .day-num{color:#3b82f6}
+.dots{display:flex;justify-content:center;gap:2px}
+.dot{width:9px;height:9px;border-radius:50%;border:1px solid #ddd}
+.dot.taken{background:#16a34a;border-color:#15803d}
+.dot.missed{background:#dc2626;border-color:#b91c1c}
+.dot.pending{background:#f3f4f6;border-color:#d1d5db}
+
+/* Detail panel */
+.detail-panel{margin:10px 12px 0;background:#fff;border-radius:14px;border:1px solid #e8e8e0;overflow:hidden}
+.detail-header{background:#f8f8f3;padding:12px 16px;border-bottom:1px solid #e8e8e0;display:flex;align-items:center;justify-content:space-between}
+.detail-title{font-size:15px;font-weight:600;color:#1a1a1a}
+.close-btn{background:none;border:none;font-size:18px;color:#999;cursor:pointer;padding:0 4px;line-height:1}
+.timing-row{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #f0f0e8}
+.timing-row:last-child{border-bottom:none}
+.timing-left{display:flex;align-items:center;gap:10px}
+.timing-icon-wrap{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+.icon-morning{background:#fff8e6}
+.icon-noon{background:#eff6ff}
+.icon-evening{background:#f3f0ff}
+.timing-name{font-size:15px;font-weight:500;color:#1a1a1a}
+.timing-time{font-size:12px;color:#aaa;margin-top:1px}
+.check-btn{width:38px;height:38px;border-radius:50%;border:2px solid #d1d5db;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0}
+.check-btn:active{transform:scale(0.9)}
+.check-btn.taken{background:#16a34a;border-color:#15803d}
+.check-btn.missed-state{background:#f3f4f6;border-color:#d1d5db}
+.check-icon{display:none;width:18px;height:18px}
+.check-btn.taken .check-icon{display:block}
+
+/* Footer hint */
+.hint{text-align:center;font-size:12px;color:#bbb;padding:16px 12px 8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">💊 お薬手帳</div>
+    </div>
+    <div class="month-nav" style="justify-content:space-between;display:flex;align-items:center">
+      <button class="nav-btn" id="prev">◀ 前月</button>
+      <div class="month-label" id="month-label"></div>
+      <button class="nav-btn" id="next">翌月 ▶</button>
+    </div>
+  </div>
+
+  <div class="alert-area" id="alert-area"></div>
+
+  <div class="stats-row">
+    <div class="stat-box"><span class="stat-num taken-num" id="s-taken">0</span><span class="stat-label">服薬済</span></div>
+    <div class="stat-box"><span class="stat-num missed-num" id="s-missed">0</span><span class="stat-label">未服薬</span></div>
+    <div class="stat-box"><span class="stat-num pending-num" id="s-pending">0</span><span class="stat-label">予定</span></div>
+  </div>
+
+  <div class="calendar-wrap">
+    <div class="weekdays">
+      <div class="weekday sun">日</div>
+      <div class="weekday">月</div><div class="weekday">火</div>
+      <div class="weekday">水</div><div class="weekday">木</div>
+      <div class="weekday">金</div>
+      <div class="weekday sat">土</div>
+    </div>
+    <div class="calendar-grid" id="calendar"></div>
+  </div>
+
+  <div class="detail-panel" id="detail-panel" style="display:none">
+    <div class="detail-header">
+      <div class="detail-title" id="detail-title"></div>
+      <button class="close-btn" id="close-btn">✕</button>
+    </div>
+    <div class="timing-row" id="row-morning">
+      <div class="timing-left">
+        <div class="timing-icon-wrap icon-morning">☀️</div>
+        <div><div class="timing-name">朝</div><div class="timing-time">〜 9:00</div></div>
+      </div>
+      <button class="check-btn" id="btn-morning" onclick="toggle('morning')">
+        <svg class="check-icon" viewBox="0 0 18 18" fill="none"><polyline points="3,9 7,14 15,4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="timing-row" id="row-noon">
+      <div class="timing-left">
+        <div class="timing-icon-wrap icon-noon">🌤️</div>
+        <div><div class="timing-name">昼</div><div class="timing-time">〜 13:00</div></div>
+      </div>
+      <button class="check-btn" id="btn-noon" onclick="toggle('noon')">
+        <svg class="check-icon" viewBox="0 0 18 18" fill="none"><polyline points="3,9 7,14 15,4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="timing-row" id="row-evening">
+      <div class="timing-left">
+        <div class="timing-icon-wrap icon-evening">🌙</div>
+        <div><div class="timing-name">夜</div><div class="timing-time">〜 21:00</div></div>
+      </div>
+      <button class="check-btn" id="btn-evening" onclick="toggle('evening')">
+        <svg class="check-icon" viewBox="0 0 18 18" fill="none"><polyline points="3,9 7,14 15,4" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hint">📱 ホーム画面に追加するとアプリとして使えます</div>
+</div>
+
+<script>
+const today = new Date();
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth();
+let selectedDate = null;
+let data = JSON.parse(localStorage.getItem('okusuri_data') || '{}');
+
+function save() { localStorage.setItem('okusuri_data', JSON.stringify(data)); }
+function dateKey(y,m,d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+
+function isToday(y,m,d) { return y===today.getFullYear()&&m===today.getMonth()&&d===today.getDate(); }
+function isPast(y,m,d) {
+  const t=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  return new Date(y,m,d)<t;
+}
+function isFuture(y,m,d) {
+  const t=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  return new Date(y,m,d)>t;
+}
+
+function getState(key,timing) { return (data[key]||{})[timing]||'none'; }
+
+function getDotStatuses(key,y,m,d) {
+  return ['morning','noon','evening'].map(t => {
+    const s=getState(key,t);
+    if(s==='taken') return 'taken';
+    if(isFuture(y,m,d)) return 'pending';
+    return 'missed';
+  });
+}
+
+function renderCalendar() {
+  const cal = document.getElementById('calendar');
+  cal.innerHTML = '';
+  const firstDay = new Date(viewYear,viewMonth,1).getDay();
+  const daysInMonth = new Date(viewYear,viewMonth+1,0).getDate();
+  const mn=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('month-label').textContent = `${viewYear}年 ${mn[viewMonth]}`;
+
+  for(let i=0;i<firstDay;i++) {
+    const e=document.createElement('div'); e.className='day-cell empty'; cal.appendChild(e);
+  }
+  for(let d=1;d<=daysInMonth;d++) {
+    const key=dateKey(viewYear,viewMonth,d);
+    const dow=(firstDay+d-1)%7;
+    const cell=document.createElement('div');
+    let cls='day-cell';
+    if(isToday(viewYear,viewMonth,d)) cls+=' today';
+    if(selectedDate&&selectedDate.y===viewYear&&selectedDate.m===viewMonth&&selectedDate.d===d) cls+=' selected';
+    if(dow===0) cls+=' col-sun';
+    if(dow===6) cls+=' col-sat';
+    cell.className=cls;
+    const statuses=getDotStatuses(key,viewYear,viewMonth,d);
+    cell.innerHTML=`<div class="day-num">${d}</div><div class="dots">${statuses.map(s=>`<div class="dot ${s}"></div>`).join('')}</div>`;
+    cell.onclick=()=>selectDay(d);
+    cal.appendChild(cell);
+  }
+  updateStats();
+  renderAlert();
+}
+
+function selectDay(d) {
+  selectedDate = {y:viewYear,m:viewMonth,d};
+  const panel = document.getElementById('detail-panel');
+  panel.style.display = 'block';
+  const mn=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  document.getElementById('detail-title').textContent = `${viewYear}年${mn[viewMonth]}${d}日`;
+  const key = dateKey(viewYear,viewMonth,d);
+  ['morning','noon','evening'].forEach(t => {
+    const btn = document.getElementById('btn-'+t);
+    const s = getState(key,t);
+    btn.className = 'check-btn';
+    if(s==='taken') btn.classList.add('taken');
+    else if(!isFuture(viewYear,viewMonth,d)&&s==='none') btn.classList.add('missed-state');
+  });
+  renderCalendar();
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+function toggle(timing) {
+  if(!selectedDate) return;
+  const {y,m,d} = selectedDate;
+  const key = dateKey(y,m,d);
+  if(!data[key]) data[key]={};
+  data[key][timing] = (data[key][timing]==='taken') ? 'none' : 'taken';
+  save();
+  selectDay(d);
+  renderCalendar();
+}
+
+function updateStats() {
+  let taken=0, missed=0, pending=0;
+  const daysInMonth = new Date(viewYear,viewMonth+1,0).getDate();
+  for(let d=1;d<=daysInMonth;d++) {
+    const key=dateKey(viewYear,viewMonth,d);
+    ['morning','noon','evening'].forEach(t => {
+      if(isFuture(viewYear,viewMonth,d)) pending++;
+      else if(getState(key,t)==='taken') taken++;
+      else missed++;
+    });
+  }
+  document.getElementById('s-taken').textContent = taken;
+  document.getElementById('s-missed').textContent = missed;
+  document.getElementById('s-pending').textContent = pending;
+}
+
+function renderAlert() {
+  const area = document.getElementById('alert-area');
+  if(viewYear!==today.getFullYear()||viewMonth!==today.getMonth()) { area.innerHTML=''; return; }
+  const key = dateKey(today.getFullYear(),today.getMonth(),today.getDate());
+  const now = new Date();
+  const cutoffs = {morning:9, noon:13, evening:21};
+  const labels = {morning:'朝', noon:'昼', evening:'夜'};
+  const missed = ['morning','noon','evening'].filter(t => now.getHours()>=cutoffs[t] && getState(key,t)!=='taken');
+  if(missed.length>0) {
+    area.innerHTML=`<div class="alert-banner alert-danger"><span class="alert-icon">⚠️</span><span class="alert-text alert-text-danger">本日の<strong>${missed.map(t=>labels[t]).join('・')}</strong>の薬が未服薬です。</span></div>`;
+  } else {
+    const allDone = ['morning','noon','evening'].every(t => getState(key,t)==='taken' || now.getHours()<cutoffs[t]);
+    const anyTaken = ['morning','noon','evening'].some(t => getState(key,t)==='taken');
+    if(anyTaken) {
+      area.innerHTML=`<div class="alert-banner alert-success"><span class="alert-icon">✅</span><span class="alert-text alert-text-success">お疲れ様です！服薬確認済みです。</span></div>`;
+    } else {
+      area.innerHTML='';
+    }
+  }
+}
+
+document.getElementById('prev').onclick = () => {
+  viewMonth--; if(viewMonth<0){viewMonth=11;viewYear--;}
+  selectedDate=null; document.getElementById('detail-panel').style.display='none';
+  renderCalendar();
+};
+document.getElementById('next').onclick = () => {
+  viewMonth++; if(viewMonth>11){viewMonth=0;viewYear++;}
+  selectedDate=null; document.getElementById('detail-panel').style.display='none';
+  renderCalendar();
+};
+document.getElementById('close-btn').onclick = () => {
+  selectedDate=null;
+  document.getElementById('detail-panel').style.display='none';
+  renderCalendar();
+};
+
+renderCalendar();
+</script>
+</body>
+</html>
